@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.nb[ci]
+.venv/
+.env
+.env.*
+/surface_study/results*/
+/surface_study/.results*.partial/
+/surface_study/figures/
+/surface_study/runs.csv
+/surface_study/condition_summary.csv
+/surface_study/near_antiphase_maps.csv
+/surface_study/trace_*.npz
+/surface_study/preview_*.png

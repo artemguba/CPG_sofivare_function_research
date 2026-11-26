@@ -1,0 +1,204 @@
+{
+  "locked_utc": "2026-10-20T16:50:54.172463+00:00",
+  "code_version": "article1_g_uniform_20261020_1944",
+  "source_run_id": "20261016_154317_b6e22e42d245",
+  "source_zip_sha256": {
+    "20261016_154317_b6e22e42d245_tables_code_figures.zip": "3462a657a390ae20fc047eda2eab1da369191f65b4486fe3d2a7800950dcb9bb",
+    "20261016_154317_b6e22e42d245_traces_switch.zip": "5efd5071be44fef3cc621e23acea1bcda222f0946a10b410be8065b2e7bf11ec",
+    "20261016_154317_b6e22e42d245_traces_map.zip": "7d2afd7c166f0d8bb66788c9f624bbc876df75a9f493a01cb414678ebed326e1",
+    "20261016_154317_b6e22e42d245_traces_fact.zip": "766fb9bcc80cd44abdb268fdbb2810ef1079f0cd27cf82af153d2dc0e0640237"
+  },
+  "object": "F_flex(t), F_ext(t) only",
+  "forbidden": [
+    "CPG_spikes",
+    "limb",
+    "synapse_weights",
+    "hysteresis",
+    "new_current_switches"
+  ],
+  "simulation": {
+    "duration_ms": 10000.0,
+    "warmup_discarded_ms": 5000.0,
+    "score_ms": 5000.0,
+    "dt_ms": 0.0125,
+    "scheme": "fixed",
+    "rec_dt_ms": 1.0,
+    "noise": "relative",
+    "noise_percent": 0.05,
+    "sigma_k": "0.05 * max(|J_k|, 1)",
+    "physical_noise_intensity": "scheme=fixed uses sqrt(DT_REF/dt) so intensity is independent of dt"
+  },
+  "classifier": {
+    "module": "experiment.article1_g_final.classify",
+    "function": "atlas_type",
+    "frozen": "2026-10-13 18:24",
+    "features": "experiment.article1_g_final.scoring.score_static_rec",
+    "thresholds": {
+      "amp_min": 0.1,
+      "n_min": 5,
+      "cv_max": 0.4,
+      "c_max": 0.25,
+      "peak_err_max": 30.0,
+      "freq_diff_abs_hz": 1.5,
+      "freq_diff_rel": 0.25,
+      "share_1to1_min": 0.5,
+      "window_drift_hz": 1.5,
+      "n_min_both": 2
+    },
+    "not_retuned_on_new_map": true
+  },
+  "phase_undefined": "NA, never 0",
+  "rng": {
+    "survey_old_seed0": 110000,
+    "diag_old_seed0": 120000,
+    "g5_new_seed0": 300000,
+    "local_new_seed0": 400000,
+    "pt_20_20_new_seed0": 410000,
+    "dt_new_seed0": 420000,
+    "seed_reuse_across_cells": true
+  },
+  "tol_dt": {
+    "p": 0.1,
+    "freq_hz": 0.15,
+    "C": 0.05,
+    "phase_error_deg": 8.0,
+    "width_ms": 15.0
+  },
+  "dt_fine_ms": 0.00625,
+  "extra100_rule": {
+    "class": "antiphase_peaks",
+    "wilson_hi_min": 0.8,
+    "sample": "survey_n20_predeclared_seeds",
+    "neighbors": "G5_4adjacent_step5",
+    "target_n": 100,
+    "applies_outside_L": true,
+    "does_not_replace_n20_everywhere": true
+  },
+  "working_point_rule": {
+    "class": "antiphase_peaks",
+    "wilson_lo_min": 0.8,
+    "dt_status": "dt_pass",
+    "does_not_change_atlas_labels": true
+  },
+  "dt_control_g5_predeclared": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      80.0
+    ],
+    [
+      0.0,
+      160.0
+    ],
+    [
+      0.0,
+      200.0
+    ],
+    [
+      80.0,
+      0.0
+    ],
+    [
+      80.0,
+      80.0
+    ],
+    [
+      80.0,
+      160.0
+    ],
+    [
+      80.0,
+      200.0
+    ],
+    [
+      160.0,
+      0.0
+    ],
+    [
+      160.0,
+      80.0
+    ],
+    [
+      160.0,
+      160.0
+    ],
+    [
+      160.0,
+      200.0
+    ],
+    [
+      200.0,
+      0.0
+    ],
+    [
+      200.0,
+      80.0
+    ],
+    [
+      200.0,
+      160.0
+    ],
+    [
+      200.0,
+      200.0
+    ],
+    [
+      20.0,
+      20.0
+    ],
+    [
+      40.0,
+      40.0
+    ],
+    [
+      100.0,
+      100.0
+    ],
+    [
+      40.0,
+      120.0
+    ],
+    [
+      120.0,
+      40.0
+    ],
+    [
+      100.0,
+      200.0
+    ],
+    [
+      200.0,
+      100.0
+    ]
+  ],
+  "file_sha256": {
+    "experiment/article1_muscle/model.py": {
+      "sha256": "fe8a95b138cfa04eea69a85c7d5eda97a214f4b81ec57589a9578184a3b0a70c",
+      "bytes": 17023
+    },
+    "experiment/article1_g_final/jobs.py": {
+      "sha256": "d200ba4e357dfcead752a13e1d9874aa4fdddf6029ab93e2391c3e3112ca032b",
+      "bytes": 5865
+    },
+    "experiment/article1_g_final/scoring.py": {
+      "sha256": "e7c809e07163f6d1aedf33525503d4b9585bb4a2c7f486c3b51b4a5bc4ac24fe",
+      "bytes": 6614
+    },
+    "experiment/article1_g_final/classify.py": {
+      "sha256": "a2884b7f56f707c1caeb93c6a57ce458d817566efefab6ddc63d55f57479cfe4",
+      "bytes": 5000
+    },
+    "experiment/article1_g_final/common.py": {
+      "sha256": "d9d93972d8f1200a4b59320f80dd5d4183e0f88e993b4f69b2f13a9a3fac1d43",
+      "bytes": 3253
+    },
+    "experiment/article1_map200/scoring.py": {
+      "sha256": "7a0fb3f0e7ebae7bbfe56059e35e0b31972c62a705043309094d673ef19c347c",
+      "bytes": 2814
+    }
+  },
+  "note": "Old runs credited only if this protocol matches and the NPZ exists."
+}
