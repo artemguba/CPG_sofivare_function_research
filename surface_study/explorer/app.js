@@ -1,6 +1,10 @@
 "use strict";
 
-const datasets = { original: window.surfaceStudy, higher: window.surfaceStudyHighInertia };
+const constrained = data => data?.jointLimitsDeg ? data : null;
+const datasets = {
+  original: constrained(window.surfaceStudy),
+  higher: constrained(window.surfaceStudyHighInertia),
+};
 let study = datasets.higher ?? datasets.original;
 const el = id => document.getElementById(id);
 const ink = "#172e33", muted = "#50656a", gridLine = "#dedfd5";
@@ -207,8 +211,9 @@ function fillSummary() {
   el("control-class").textContent = classNames[base.trace.class];
   el("loaded-class").textContent = classNames[loaded.trace.class];
   for (const [id, trace] of [["control-path", base.trace], ["loaded-path", loaded.trace]]) {
-    const path = trace.q.slice(1).reduce((sum, angle, i) => sum + Math.abs(angle - trace.q[i]), 0);
-    el(id).textContent = "Угловой путь за клип · " + display(Math.round(path)) + "°";
+    const min = display(Math.min(...trace.q));
+    const max = display(Math.max(...trace.q));
+    el(id).textContent = "Диапазон угла за клип · " + min + "–" + max + "°";
   }
 }
 
@@ -217,20 +222,24 @@ function limb(canvas, angleDegrees, stroke) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const x = canvas.width / 2, y = 118, radius = 89;
   const angle = angleDegrees * Math.PI / 180;
-  const end = [x + radius * Math.cos(angle), y + radius * Math.sin(angle)];
+  const [lower, upper] = study.jointLimitsDeg.map(degrees => degrees * Math.PI / 180);
+  const point = (r, a) => [x + r * Math.cos(a), y + r * Math.sin(a)];
+  const end = point(radius, angle);
   line(ctx, [[x - radius, y], [x + radius, y]], gridLine, 1, [5, 5]);
   line(ctx, [[x, y - radius], [x, y + radius]], gridLine, 1, [5, 5]);
   ctx.beginPath();
-  ctx.arc(x, y, radius, 0, 2 * Math.PI);
-  ctx.strokeStyle = "#e9e9df";
-  ctx.lineWidth = 1.3;
+  ctx.arc(x, y, radius, lower, upper);
+  ctx.strokeStyle = "#c8cdc3";
+  ctx.lineWidth = 2;
   ctx.stroke();
+  for (const stop of [lower, upper]) {
+    line(ctx, [point(radius - 7, stop), point(radius + 7, stop)], muted, 2);
+  }
   line(ctx, [[x, y], end], stroke, 13);
   dot(ctx, ...end, 9.5, stroke);
   dot(ctx, x, y, 13, "#fffdf8", stroke);
   dot(ctx, x, y, 3.6, stroke);
-  const direction = ((angleDegrees % 360) + 360) % 360;
-  drawText(ctx, display(Math.round(direction) % 360) + "°", x, 247, { align: "center", size: 23, fill: ink });
+  drawText(ctx, display(angleDegrees) + "°", x, 247, { align: "center", size: 23, fill: ink });
 }
 
 function traceChart(canvas, series, min, max, label, cursor) {
@@ -291,9 +300,12 @@ function updateInertiaView() {
   const moment = study.inertia ?? datasets.higher?.inertiaReference;
   const precise = new Intl.NumberFormat("ru", { maximumFractionDigits: 3 });
   el("inertia-value").textContent = moment ? "J = " + precise.format(moment) + " кг·м²" : "";
-  const media = study.inertiaFactor ? "media/inertia-" + study.inertiaFactor : "media";
+  const media = study.inertiaFactor > 1 ? "media/inertia-" + study.inertiaFactor : "media";
   el("sine-gif").href = media + "/sine.gif";
   el("step-gif").href = media + "/step.gif";
+  el("joint-limits-note").textContent = "Суставные упоры ограничивают угол диапазоном " +
+    study.jointLimitsDeg.map(display).join("–") +
+    "°. Класс прогона рассчитан по мышечным силам на интервале 7–12 с.";
 }
 
 function stopPlayback() {

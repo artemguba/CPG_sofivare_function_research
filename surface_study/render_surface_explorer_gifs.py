@@ -42,13 +42,17 @@ def fonts():
     }
 
 
-def limb(draw, cx, cy, angle, stroke):
+def limb(draw, cx, cy, angle, stroke, angle_limits):
     radius = 71
     rads = math.radians(angle)
     destination = (cx + radius * math.cos(rads), cy + radius * math.sin(rads))
-    draw.ellipse((cx - radius, cy - radius, cx + radius, cy + radius), outline=GRID, width=1)
+    draw.arc((cx - radius, cy - radius, cx + radius, cy + radius), *angle_limits, fill=GRID, width=2)
     draw.line((cx - radius, cy, cx + radius, cy), fill=GRID)
     draw.line((cx, cy - radius, cx, cy + radius), fill=GRID)
+    if angle_limits != (0, 360):
+        for stop in map(math.radians, angle_limits):
+            endpoints = [(cx + r * math.cos(stop), cy + r * math.sin(stop)) for r in (radius - 6, radius + 6)]
+            draw.line(endpoints, fill=MUTED, width=2)
     draw.line(((cx, cy), destination), fill=stroke, width=10)
     ex, ey = destination
     draw.ellipse((ex - 6, ey - 6, ex + 6, ey + 6), fill=stroke)
@@ -83,8 +87,9 @@ def render_case(study, output, pair, condition, filename, title):
     node = study['nodes'][pair]
     arms = [node['control'], node[condition]]
     max_force = math.ceil(max(max(arm['trace'][force]) for arm in arms for force in ('flex', 'ext')))
-    if 'inertiaFactor' in study:
+    if study.get('inertiaFactor', 1) > 1:
         title += f' · J ×{study["inertiaFactor"]:g}'
+    limits = tuple(study.get('jointLimitsDeg', (0, 360)))
     frames = []
     for i in range(0, len(arms[0]['trace']['q']), 2):
         image = Image.new('RGB', (WIDTH, HEIGHT), PAPER)
@@ -104,12 +109,15 @@ def render_case(study, output, pair, condition, filename, title):
             draw.text((offset + 14, 130), f'Противофаза в серии · {arm["count"]} из {study["sampleCount"]}',
                       font=font['note'], fill=MUTED)
             angle = arm['trace']['q'][i]
-            limb(draw, (offset + end) / 2, 226, angle, color)
-            draw.text((offset + 14, 302), f'Силы мышц · мод. ед.     Угол {round(angle % 360) % 360}°',
+            shown_angle = angle if 'jointLimitsDeg' in study else angle % 360
+            limb(draw, (offset + end) / 2, 226, angle, color, limits)
+            draw.text((offset + 14, 302), f'Силы мышц · мод. ед.     Угол {round(shown_angle)}°',
                       font=font['note'], fill=MUTED)
             force_plot(draw, arm['trace'], offset + 31, i, max_force, study, font['note'])
         draw.text((23, 440), 'Сгибатель', font=font['note'], fill=TEAL)
         draw.text((124, 440), 'Разгибатель', font=font['note'], fill=RUST)
+        if 'jointLimitsDeg' in study:
+            draw.text((265, 440), f'Упоры {limits[0]:g}–{limits[1]:g}°', font=font['note'], fill=MUTED)
         draw.text((WIDTH - 22, 440), 'Начало воздействия 5 с · скорость 0,4×', anchor='ra',
                   font=font['note'], fill=MUTED)
         frames.append(image)
@@ -126,7 +134,7 @@ if __name__ == '__main__':
     payload = args.data.read_text(encoding='utf-8').split('=', 1)[1]
     study = json.loads(payload.strip().removesuffix(';'))
     output = args.output or ROOT / 'media'
-    if args.output is None and 'inertiaFactor' in study:
+    if args.output is None and study.get('inertiaFactor', 1) > 1:
         output /= f'inertia-{study["inertiaFactor"]:g}'
     output.mkdir(parents=True, exist_ok=True)
     for case in CASES:

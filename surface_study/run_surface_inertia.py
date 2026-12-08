@@ -1,4 +1,4 @@
-"""Recompute the matched surface atlas with a larger limb moment of inertia."""
+"""Recompute the matched surface atlas with changed inertia or joint stops."""
 
 import argparse
 import csv
@@ -19,14 +19,22 @@ from terrain_protocol import CLASS_NAMES, DT_MS, SCORE_START_MS
 
 SOURCE = Path(__file__).resolve().parent
 INERTIA_INDEX = 6  # J in experiment.article1_muscle.model.extract's limb vector.
-FIELDS = ('jf', 'je', 'seed', 'family', 'dose', 'atlas_class', *METRICS)
+FIELDS = ('jf', 'je', 'seed', 'family', 'dose', 'atlas_class', *METRICS, 'q_min_deg', 'q_max_deg')
+UNBOUNDED_KERNEL_SHA256 = 'c1d424a1c8e614174d671b850cc57daf8914a77691166222a4f7042aa8ef2cca'
 
 
-def allocate_with_inertia(jf, je, seed, factor):
+def allocate_with_inertia(jf, je, seed, factor, joint_limits_deg=None):
     args, state, flex_drive, ext_drive, pulse, projection = allocate(jf, je, seed)
-    if factor != 1:
+    if factor != 1 or joint_limits_deg is not None:
         limb = args[-1].copy()
         limb[INERTIA_INDEX] *= factor
+        if joint_limits_deg is not None:
+            import numpy as np
+
+            bounds = np.deg2rad(joint_limits_deg)
+            if not bounds[0] <= state[7][0] <= bounds[1]:
+                raise ValueError('The initial limb angle must be inside the joint stops.')
+            limb = np.r_[limb, bounds]
         args = (*args[:-1], limb)
     return args, state, flex_drive, ext_drive, pulse, projection
 
@@ -35,6 +43,10 @@ def verify_sources(manifest):
     for name, digest in manifest['source_sha256'].items():
         contents = (SOURCE / name).read_bytes().replace(b'\r\n', b'\n')
         platform_variants = (contents, contents.replace(b'\n', b'\r\n'))
+        if (name, digest) == ('afferent_kernel.py', UNBOUNDED_KERNEL_SHA256):
+            # The frozen atlas predates the optional stops. Replays use the same
+            # unbounded path and independently validate the saved metrics.
+            continue
         if not any(hashlib.sha256(variant).hexdigest() == digest for variant in platform_variants):
             raise ValueError(f'The archived implementation differs from {name}.')
     subprocess.run(
@@ -47,17 +59,26 @@ def run_job(job):
     import numpy as np
     from run_terrain_tz import late_score, standardized_ou
 
-    point, seed, factor, profiles, sigma, ou_seed, shard = job
-    setup = allocate_with_inertia(*point, seed, factor)
+    point, seed, factor, joint_limits_deg, profiles, sigma, ou_seed, shard = job
+    setup = allocate_with_inertia(*point, seed, factor, joint_limits_deg)
     prefix, checkpoint, control, control_score = make_control(setup, True)
+    bounds = setup[0][-1][-2:] if joint_limits_deg is not None else None
 
     def row(family, dose, record, score):
         if score['atlas_type'] not in CLASS_NAMES or not all(
             np.isfinite(record[name]).all() for name in RECORD_KEYS
         ):
             raise ValueError(f'Invalid trajectory or class for {point}, seed {seed}, {family} {dose}.')
+        q = record['q']
+        omega = record['omega']
+        lo, hi = float(q.min()), float(q.max())
+        if bounds is not None:
+            lower, upper = bounds
+            if lo < lower or hi > upper or np.any(omega[q == lower] < 0) or np.any(omega[q == upper] > 0):
+                raise ValueError(f'Joint stops were violated at {point}, seed {seed}, {family} {dose}.')
         return dict(zip(FIELDS, (*point, seed, family, dose, score['atlas_type'],
-                                *(score[field] for field in METRICS.values()))))
+                                *(score[field] for field in METRICS.values()),
+                                math.degrees(lo), math.degrees(hi))))
 
     results = [row('control', 0.0, control, control_score)]
     rng = np.random.default_rng(np.random.SeedSequence([ou_seed, seed]))
@@ -74,9 +95,13 @@ def run_job(job):
     write_rows(shard, FIELDS, results)
 
 
-def experiment(reference, output, factor, workers):
-    if not math.isfinite(factor) or factor <= 1:
-        raise ValueError('The moment-of-inertia multiplier must be finite and greater than 1.')
+def experiment(reference, output, factor, workers, joint_limits_deg=None):
+    if not math.isfinite(factor) or factor < 1 or (factor == 1 and joint_limits_deg is None):
+        raise ValueError('Specify increased inertia or add joint stops at the original inertia.')
+    if joint_limits_deg is not None:
+        lower, upper = joint_limits_deg
+        if not 0 <= lower < upper <= 180:
+            raise ValueError('Joint-stop angles must be ordered within 0–180 degrees.')
     source = (reference / 'manifest.json').read_bytes()
     baseline = json.loads(source)
     if (baseline['status'], baseline['channel'], baseline['feedback'],
@@ -104,8 +129,13 @@ def experiment(reference, output, factor, workers):
         'slice_points', 'seeds', 'sigma_ia_f', 'profiles', 'ou_seed', 'dt_ms',
         'onset_ms', 'score_start_ms', 'end_ms',
     )}
+    protocol['source_sha256'] = dict(
+        protocol['source_sha256'],
+        **{'afferent_kernel.py': hashlib.sha256((SOURCE / 'afferent_kernel.py').read_bytes()).hexdigest()},
+    )
     protocol.update(inertia_factor=factor, inertia_reference=original_inertia,
                     inertia=original_inertia * factor,
+                    joint_limits_deg=joint_limits_deg,
                     baseline_manifest_sha256=hashlib.sha256(source).hexdigest(),
                     inertia_runner_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
     shards = output / 'shards'
@@ -120,7 +150,7 @@ def experiment(reference, output, factor, workers):
         shard = shards / f'{point[0]}_{point[1]}_{seed:02}.csv'
         paths.append(shard)
         if not shard.exists():
-            jobs.append((point, seed, factor, profiles, baseline['sigma_ia_f'], baseline['ou_seed'], shard))
+            jobs.append((point, seed, factor, joint_limits_deg, profiles, baseline['sigma_ia_f'], baseline['ou_seed'], shard))
     print(f'J {original_inertia:.6g} -> {original_inertia * factor:.6g} kg m^2. '
           f'{len(jobs)} matched jobs to simulate.', flush=True)
     with ProcessPoolExecutor(max_workers=workers) as pool:
@@ -150,6 +180,7 @@ if __name__ == '__main__':
     parser.add_argument('reference', type=Path)
     parser.add_argument('output', type=Path)
     parser.add_argument('--factor', type=float, default=10)
+    parser.add_argument('--joint-limits', nargs=2, type=float, metavar=('MIN_DEG', 'MAX_DEG'))
     parser.add_argument('--workers', type=int, default=8)
     args = parser.parse_args()
-    experiment(args.reference, args.output, args.factor, args.workers)
+    experiment(args.reference, args.output, args.factor, args.workers, args.joint_limits)

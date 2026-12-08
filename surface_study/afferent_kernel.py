@@ -15,6 +15,8 @@ def integrate(dt, pulse, iflex, iext, surface, channel, feedback, rec_every, a, 
     Ww = np.zeros(n_rec)
     Afferents = np.zeros((n_rec, 6))
     m_l, ls, b_l, a1, a2, s_m, J, L_th, F_th = limb[0], limb[1], limb[2], limb[3], limb[4], limb[5], limb[6], limb[7], limb[8]
+    q_min = limb[9] if limb.size == 11 else -np.inf
+    q_max = limb[10] if limb.size == 11 else np.inf
     dV = np.zeros(N)
     dU = np.zeros(N)
     q_p, w_p = qw[0], qw[1]
@@ -80,6 +82,11 @@ def integrate(dt, pulse, iflex, iext, surface, channel, feedback, rec_every, a, 
         M = s_m * F_f * h_f - s_m * F_e * h_e
         w_new = w_p + 0.001 * dt * (0.5 * G * m_l * ls * np.cos(q_p) - b_l * w_p + M) / J
         q_new = q_p + 0.001 * dt * w_p
+        # A hard stop absorbs outward motion, while inward motion can resume.
+        if q_new <= q_min:
+            q_new, w_new = q_min, max(0.0, w_new)
+        elif q_new >= q_max:
+            q_new, w_new = q_max, min(0.0, w_new)
         q_p = q_new
         w_p = w_new
         L_f = np.sqrt(a1 * a1 + a2 * a2 - 2.0 * a1 * a2 * np.cos(q_p))

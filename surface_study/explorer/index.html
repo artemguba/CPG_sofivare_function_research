@@ -16,7 +16,7 @@
       <p>Посмотрите, как синус, коррелированный шум и ступенька в канале Ia сгибателя меняют координацию мышц. Собственная обратная связь включена.</p>
     </header>
     <noscript>Для сравнения режимов и воспроизведения траекторий включите JavaScript.</noscript>
-    <p id="data-error" hidden>Данные эксперимента не загрузились. Откройте index.html рядом с data.js.</p>
+    <p id="data-error" hidden>Траектории с суставными упорами не загрузились. Откройте index.html рядом с файлами данных.</p>
     <div id="explorer" hidden>
       <div class="inertia-row" id="inertia-row" hidden>
         <fieldset>
@@ -45,7 +45,7 @@
             <button type="button" value="1" aria-pressed="false">1 σ</button>
             <button type="button" value="2" aria-pressed="true">2 σ</button>
           </div>
-          <p class="hint">σ — разброс сигнала Ia в контроле при исходной инерции</p>
+          <p class="hint">σ — разброс сигнала Ia в контроле исходной серии без упоров</p>
         </fieldset>
         <div class="pair-control">
           <label for="pair">Токи сгибателя и разгибателя</label>
@@ -149,7 +149,7 @@
           <canvas id="loaded-force" width="570" height="184" role="img" aria-label="Силы мышц с сигналом поверхности"></canvas>
         </div>
         <canvas id="signal" width="900" height="125" role="img" aria-label="Добавочный сигнал в канале Ia сгибателя"></canvas>
-        <p class="hint replay-note">Угол показан по модулю 360°. Модельное звено может совершать полные обороты. Класс прогона рассчитан по мышечным силам на интервале 7–12 с.</p>
+        <p class="hint replay-note" id="joint-limits-note"></p>
       </section>
       <footer><a id="sine-gif" href="media/sine.gif">GIF · синус при (36, 46)</a><a id="step-gif" href="media/step.gif">GIF · ступенька при (36, 36)</a><a href="README.md">Воспроизводимость</a></footer>
     </div>

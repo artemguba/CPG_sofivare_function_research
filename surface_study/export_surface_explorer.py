@@ -59,8 +59,8 @@ def trace_job(job):
     import numpy as np
     from run_terrain_tz import late_score, standardized_ou
 
-    point, profiles, sigma, ou_seed, inertia_factor, expected = job
-    setup = allocate_with_inertia(*point, SEED, inertia_factor)
+    point, profiles, sigma, ou_seed, inertia_factor, joint_limits_deg, expected = job
+    setup = allocate_with_inertia(*point, SEED, inertia_factor, joint_limits_deg)
     prefix, checkpoint, control, control_score = make_control(setup, True)
     times = np.arange(FIRST_MS, LAST_MS + 1, SAMPLE_MS)
     indexes = times - 1
@@ -101,8 +101,9 @@ def trace_job(job):
 def export(study, output, workers):
     manifest, profiles, conditions, points, seeds, records = read_study(study)
     inertia_factor = manifest.get('inertia_factor', 1)
+    joint_limits_deg = manifest.get('joint_limits_deg')
     jobs = [
-        (point, profiles, manifest['sigma_ia_f'], manifest['ou_seed'], inertia_factor, {
+        (point, profiles, manifest['sigma_ia_f'], manifest['ou_seed'], inertia_factor, joint_limits_deg, {
             condition_key(*condition): records[point, condition, SEED] for condition in conditions
         })
         for point in points
@@ -136,8 +137,11 @@ def export(study, output, workers):
     variable = 'surfaceStudy'
     if inertia_factor != 1:
         variable = 'surfaceStudyHighInertia'
+    if 'inertia' in manifest:
         data.update(inertiaFactor=inertia_factor, inertia=manifest['inertia'],
                     inertiaReference=manifest['inertia_reference'])
+    if joint_limits_deg is not None:
+        data['jointLimitsDeg'] = joint_limits_deg
     if output is None:
         filename = 'data.js' if inertia_factor == 1 else f'data-inertia-{inertia_factor:g}.js'
         output = SOURCE / 'explorer' / filename
