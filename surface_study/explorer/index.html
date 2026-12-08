@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Сигнал поверхности и противофаза</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header class="intro">
+      <h1>Сигнал поверхности<br class="wide-break"> и противофаза</h1>
+      <p>Посмотрите, как синус, коррелированный шум и ступенька в канале Ia сгибателя меняют координацию мышц. Собственная обратная связь включена.</p>
+    </header>
+    <noscript>Для сравнения режимов и воспроизведения траекторий включите JavaScript.</noscript>
+    <p id="data-error" hidden>Данные эксперимента не загрузились. Откройте index.html рядом с data.js.</p>
+    <div id="explorer" hidden>
+      <div class="controls">
+        <fieldset>
+          <legend>Сигнал поверхности</legend>
+          <div class="segments" id="wave-controls">
+            <button type="button" value="sine" aria-pressed="true">Синус</button>
+            <button type="button" value="noise" aria-pressed="false">Шум</button>
+            <button type="button" value="step" aria-pressed="false">Ступенька</button>
+          </div>
+          <p class="hint" id="wave-description"></p>
+        </fieldset>
+        <fieldset>
+          <legend>Уровень сигнала</legend>
+          <div class="segments" id="dose-controls">
+            <button type="button" value="0.5" aria-pressed="false">0,5 σ</button>
+            <button type="button" value="1" aria-pressed="false">1 σ</button>
+            <button type="button" value="2" aria-pressed="true">2 σ</button>
+          </div>
+          <p class="hint">σ — разброс сигнала Ia сгибателя в контроле</p>
+        </fieldset>
+        <div class="pair-control">
+          <label for="pair">Токи сгибателя и разгибателя</label>
+          <select id="pair"></select>
+          <button type="button" id="reference">Выбрать опорную пару (36, 36)</button>
+        </div>
+      </div>
+
+      <section class="atlas" aria-labelledby="atlas-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="atlas-title">Карта токов</h2>
+            <p>20 согласованных прогонов в каждом условии. Выберите узел карты или точку среза.</p>
+          </div>
+          <label for="map-mode">Показатель
+            <select id="map-mode">
+              <option value="delta">Изменение доли, п. п.</option>
+              <option value="share">Доля противофазы, %</option>
+            </select>
+          </label>
+        </div>
+        <div class="atlas-grid">
+          <div class="local-map">
+            <div class="map-layout">
+              <p class="ext-axis">J<sub>E</sub> · разгибатель</p>
+              <div id="grid" role="group" aria-label="Локальная карта токов"></div>
+              <p class="flex-axis">J<sub>F</sub> · сгибатель</p>
+            </div>
+            <div class="color-scale" aria-hidden="true">
+              <div id="scale-strip"></div>
+              <div id="scale-labels"></div>
+            </div>
+            <p class="hint">Токи в модельных единицах. Маркеры обозначают порог 14 из 20.</p>
+            <div class="markers">
+              <span><b>●</b> сохранён</span>
+              <span><b>○</b> достигнут</span>
+              <span><b>×</b> потерян</span>
+            </div>
+          </div>
+          <div class="inspection">
+            <div class="selected-summary" aria-live="polite">
+              <h3 id="selected-title"></h3>
+              <p class="summary-label">Доля близких к противофазе прогонов</p>
+              <div class="proportions">
+                <div><p>Контроль</p><strong id="control-count"></strong></div>
+                <div><p>С сигналом</p><strong id="loaded-count"></strong></div>
+                <div><p>Разность</p><strong id="difference"></strong></div>
+              </div>
+              <p id="matched-changes" class="hint"></p>
+              <details class="class-details">
+                <summary>Все классы мышечного выхода</summary>
+                <table id="class-counts">
+                  <thead><tr><th scope="col">Класс</th><th scope="col">Контроль</th><th scope="col">С сигналом</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </details>
+            </div>
+            <figure class="slice">
+              <figcaption>
+                <h3>Срез при J<sub>F</sub> = 36</h3>
+                <p class="hint"><i class="swatch control-line"></i> Контроль <i class="swatch load-line"></i> С сигналом <i class="swatch threshold-line"></i> Порог 70%</p>
+              </figcaption>
+            <canvas id="slice" width="650" height="250" role="img" aria-label="График доли противофазы по току разгибателя. Точки также доступны в списке пар токов."></canvas>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="playback" aria-labelledby="limb-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="limb-title">Движение конечности</h2>
+            <p id="trace-description"></p>
+          </div>
+        </div>
+        <div class="limbs">
+          <figure class="limb">
+            <figcaption><h3>Контроль</h3><span id="control-class"></span></figcaption>
+            <canvas id="control-limb" width="460" height="268" role="img" aria-label="Угол конечности в контроле"></canvas>
+          </figure>
+          <figure class="limb">
+            <figcaption><h3>С сигналом поверхности</h3><span id="loaded-class"></span></figcaption>
+            <canvas id="loaded-limb" width="460" height="268" role="img" aria-label="Угол конечности с сигналом поверхности"></canvas>
+          </figure>
+        </div>
+        <div class="player">
+          <button type="button" id="play" aria-pressed="false">Воспроизвести</button>
+          <label class="sr-only" for="time">Время модели, секунды</label>
+          <input type="range" id="time" aria-describedby="trace-description">
+          <output for="time" id="clock"></output>
+          <label for="speed" class="sr-only">Скорость воспроизведения</label>
+          <select id="speed">
+            <option value="0.25">0,25×</option>
+            <option value="0.5" selected>0,5×</option>
+            <option value="1">1×</option>
+          </select>
+        </div>
+        <div class="trace-legend"><span><i class="swatch flex-line"></i> Сгибатель</span> <span><i class="swatch ext-line"></i> Разгибатель</span> <span><i class="swatch threshold-line"></i> Начало воздействия</span></div>
+        <div class="force-charts">
+          <canvas id="control-force" width="570" height="184" role="img" aria-label="Силы мышц в контроле"></canvas>
+          <canvas id="loaded-force" width="570" height="184" role="img" aria-label="Силы мышц с сигналом поверхности"></canvas>
+        </div>
+        <canvas id="signal" width="900" height="125" role="img" aria-label="Добавочный сигнал в канале Ia сгибателя"></canvas>
+        <p class="hint replay-note">Угол показан по модулю 360°. Модельное звено может совершать полные обороты. Класс прогона рассчитан по мышечным силам на интервале 7–12 с.</p>
+      </section>
+      <footer><a href="media/sine.gif">GIF · синус при (36, 46)</a><a href="media/step.gif">GIF · ступенька при (36, 36)</a><a href="README.md">Воспроизводимость</a></footer>
+    </div>
+  </main>
+</body>
+</html>
