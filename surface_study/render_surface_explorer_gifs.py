@@ -11,12 +11,15 @@ from PIL import Image, ImageDraw, ImageFont
 ROOT = Path(__file__).resolve().parent / 'explorer'
 CASES = (
     ('36,46', 'sine-2', 'sine.gif', 'Синус 150 мс · 2σ · токи (36, 46)'),
-    ('36,36', 'step-2', 'step.gif', 'Положительная ступенька · 2σ · токи (36, 36)'),
+    ('36,36', 'step-2', 'step.gif', 'Ступенька 2σ · токи (36, 36)'),
 )
 CLASS_LABELS = {
     'antiphase_peaks': 'Близко к противофазе',
     'shifted_peaks': 'Смещённые пики',
     'unilateral': 'Односторонняя активность',
+    'high_overlap': 'Сильное перекрытие',
+    'irregular': 'Нерегулярный выход',
+    'inactive': 'Нет мышечной активности',
 }
 PAPER = '#f7f5ef'
 PANEL = '#fffdf8'
@@ -80,6 +83,8 @@ def render_case(study, output, pair, condition, filename, title):
     node = study['nodes'][pair]
     arms = [node['control'], node[condition]]
     max_force = math.ceil(max(max(arm['trace'][force]) for arm in arms for force in ('flex', 'ext')))
+    if 'inertiaFactor' in study:
+        title += f' · J ×{study["inertiaFactor"]:g}'
     frames = []
     for i in range(0, len(arms[0]['trace']['q']), 2):
         image = Image.new('RGB', (WIDTH, HEIGHT), PAPER)
@@ -116,10 +121,13 @@ def render_case(study, output, pair, condition, filename, title):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--data', type=Path, default=ROOT / 'data.js')
-    parser.add_argument('--output', type=Path, default=ROOT / 'media')
+    parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     payload = args.data.read_text(encoding='utf-8').split('=', 1)[1]
     study = json.loads(payload.strip().removesuffix(';'))
-    args.output.mkdir(parents=True, exist_ok=True)
+    output = args.output or ROOT / 'media'
+    if args.output is None and 'inertiaFactor' in study:
+        output /= f'inertia-{study["inertiaFactor"]:g}'
+    output.mkdir(parents=True, exist_ok=True)
     for case in CASES:
-        render_case(study, args.output, *case)
+        render_case(study, output, *case)

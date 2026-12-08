@@ -1,6 +1,7 @@
 "use strict";
 
-const study = window.surfaceStudy;
+const datasets = { original: window.surfaceStudy, higher: window.surfaceStudyHighInertia };
+let study = datasets.higher ?? datasets.original;
 const el = id => document.getElementById(id);
 const ink = "#172e33", muted = "#50656a", gridLine = "#dedfd5";
 const teal = "#185f5e", rust = "#a64c38", violet = "#6a4283", thresholdColor = "#858777";
@@ -20,7 +21,10 @@ const descriptions = {
 const format = new Intl.NumberFormat("ru", { maximumFractionDigits: 2 });
 const display = value => format.format(value);
 const signed = value => (value > 0 ? "+" : value < 0 ? "−" : "") + display(Math.abs(value));
-const state = { wave: "sine", dose: "2", pair: "", mode: "delta", time: 0, speed: 0.5 };
+const state = {
+  inertia: datasets.higher ? "higher" : "original",
+  wave: "sine", dose: "2", pair: "", mode: "delta", time: 0, speed: 0.5,
+};
 let frame = null;
 let lastFrame = null;
 let tracePair;
@@ -202,6 +206,10 @@ function fillSummary() {
   signalLimit = Math.ceil(Math.max(1, ...loaded.trace.surface.map(Math.abs)));
   el("control-class").textContent = classNames[base.trace.class];
   el("loaded-class").textContent = classNames[loaded.trace.class];
+  for (const [id, trace] of [["control-path", base.trace], ["loaded-path", loaded.trace]]) {
+    const path = trace.q.slice(1).reduce((sum, angle, i) => sum + Math.abs(angle - trace.q[i]), 0);
+    el(id).textContent = "Угловой путь за клип · " + display(Math.round(path)) + "°";
+  }
 }
 
 function limb(canvas, angleDegrees, stroke) {
@@ -266,7 +274,9 @@ function drawReplay() {
 function render() {
   el("pair").value = state.pair;
   el("wave-description").textContent = descriptions[state.wave];
-  for (const [group, active] of [["wave-controls", state.wave], ["dose-controls", state.dose]]) {
+  for (const [group, active] of [
+    ["inertia-controls", state.inertia], ["wave-controls", state.wave], ["dose-controls", state.dose],
+  ]) {
     for (const button of el(group).querySelectorAll("button")) {
       button.setAttribute("aria-pressed", String(button.value === active));
     }
@@ -275,6 +285,15 @@ function render() {
   renderMap();
   drawSlice();
   drawReplay();
+}
+
+function updateInertiaView() {
+  const moment = study.inertia ?? datasets.higher?.inertiaReference;
+  const precise = new Intl.NumberFormat("ru", { maximumFractionDigits: 3 });
+  el("inertia-value").textContent = moment ? "J = " + precise.format(moment) + " кг·м²" : "";
+  const media = study.inertiaFactor ? "media/inertia-" + study.inertiaFactor : "media";
+  el("sine-gif").href = media + "/sine.gif";
+  el("step-gif").href = media + "/step.gif";
 }
 
 function stopPlayback() {
@@ -308,6 +327,17 @@ function initialize() {
   el("time").min = study.firstMs;
   el("time").max = study.lastMs;
   el("time").step = study.stepMs;
+  if (datasets.original && datasets.higher) el("inertia-row").hidden = false;
+  if (datasets.higher) el("higher-inertia").textContent = "Увеличенный ×" + display(datasets.higher.inertiaFactor);
+  el("inertia-controls").addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (!button || !datasets[button.value] || button.value === state.inertia) return;
+    state.inertia = button.value;
+    study = datasets[state.inertia];
+    updateInertiaView();
+    render();
+  });
+  updateInertiaView();
   for (const [group, key] of [["wave-controls", "wave"], ["dose-controls", "dose"]]) {
     el(group).addEventListener("click", event => {
       const button = event.target.closest("button");

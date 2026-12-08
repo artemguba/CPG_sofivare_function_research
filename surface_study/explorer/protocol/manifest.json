@@ -1,0 +1,184 @@
+{
+  "model_commit": "950e6cf05777e42158602eb9e505df7b9a6f2238",
+  "source_sha256": {
+    "run_afferent_surface.py": "d57827388b7a8eb497035275e150ebfdca2eaee923e7e47df38505d31cf96e51",
+    "afferent_kernel.py": "c1d424a1c8e614174d671b850cc57daf8914a77691166222a4f7042aa8ef2cca",
+    "terrain_protocol.py": "94141df6e86b69b7ae11ca3903af2858803d35d87fb15d4592a2bdde386aea08",
+    "run_terrain_tz.py": "ceeb824bd11a8efeb582f45fd3cbc33a37aadb1137c020e89ffd24de4b22e1cc",
+    "run_terrain.py": "b4c3939a68fd25a223e7a9b209137350d0ca5022f5bb468f74ff6ab4c54d4d74"
+  },
+  "channel": "Ia_F",
+  "feedback": true,
+  "extension_sha256": "44f684b5cf7a4c556714204abbd086374cf088f8e43cedd01cb1e2782b911fde",
+  "archive_sha256": "e5893a589bda6c9295d6713ea788fdfb52efa4ff815d1ada8fd14b87ded8db0d",
+  "reference": [
+    36,
+    36
+  ],
+  "map_levels": [
+    34,
+    36,
+    38,
+    40,
+    42
+  ],
+  "slice_points": [
+    [
+      36,
+      24
+    ],
+    [
+      36,
+      26
+    ],
+    [
+      36,
+      28
+    ],
+    [
+      36,
+      30
+    ],
+    [
+      36,
+      32
+    ],
+    [
+      36,
+      34
+    ],
+    [
+      36,
+      36
+    ],
+    [
+      36,
+      38
+    ],
+    [
+      36,
+      40
+    ],
+    [
+      36,
+      42
+    ],
+    [
+      36,
+      44
+    ],
+    [
+      36,
+      46
+    ],
+    [
+      36,
+      48
+    ],
+    [
+      36,
+      50
+    ],
+    [
+      36,
+      52
+    ]
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "sigma_ia_f": 1.665612803946091,
+  "profiles": [
+    {
+      "family": "sine",
+      "dose": 0.5,
+      "period_ms": 150,
+      "tau_ms": 0,
+      "phase": 0.0
+    },
+    {
+      "family": "sine",
+      "dose": 1.0,
+      "period_ms": 150,
+      "tau_ms": 0,
+      "phase": 0.0
+    },
+    {
+      "family": "sine",
+      "dose": 2.0,
+      "period_ms": 150,
+      "tau_ms": 0,
+      "phase": 0.0
+    },
+    {
+      "family": "noise",
+      "dose": 0.5,
+      "period_ms": 0,
+      "tau_ms": 100,
+      "phase": 0.0
+    },
+    {
+      "family": "noise",
+      "dose": 1.0,
+      "period_ms": 0,
+      "tau_ms": 100,
+      "phase": 0.0
+    },
+    {
+      "family": "noise",
+      "dose": 2.0,
+      "period_ms": 0,
+      "tau_ms": 100,
+      "phase": 0.0
+    },
+    {
+      "family": "step",
+      "dose": 0.5,
+      "period_ms": 0,
+      "tau_ms": 0,
+      "phase": 0.0
+    },
+    {
+      "family": "step",
+      "dose": 1.0,
+      "period_ms": 0,
+      "tau_ms": 0,
+      "phase": 0.0
+    },
+    {
+      "family": "step",
+      "dose": 2.0,
+      "period_ms": 0,
+      "tau_ms": 0,
+      "phase": 0.0
+    }
+  ],
+  "ou_seed": 20261126,
+  "dt_ms": 0.0125,
+  "onset_ms": 5000,
+  "score_start_ms": 7000,
+  "end_ms": 12000,
+  "status": "complete",
+  "rows": 7000,
+  "archive_rows": 2240,
+  "extension_rows": 4760
+}

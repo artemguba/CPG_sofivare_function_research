@@ -5,16 +5,16 @@ import csv
 import hashlib
 import json
 import os
-import subprocess
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from itertools import product
 from pathlib import Path
 
 from run_afferent_surface import (
-    CHANNELS, DURATION_MS, METRICS, ONSET_MS, Waveform, allocate, full_record,
+    CHANNELS, DURATION_MS, METRICS, ONSET_MS, Waveform, full_record,
     make_control, simulate, waveform_template,
 )
+from run_surface_inertia import allocate_with_inertia, verify_sources
 from terrain_protocol import CLASS_NAMES
 
 SEED = 11
@@ -32,15 +32,7 @@ def read_study(study):
     manifest = json.loads((study / 'manifest.json').read_text(encoding='utf-8'))
     if manifest['status'] != 'complete' or not manifest['feedback'] or manifest['channel'] != 'Ia_F':
         raise ValueError('A completed closed-loop Ia-F current-map study is required.')
-    for name, digest in manifest['source_sha256'].items():
-        contents = (SOURCE / name).read_bytes().replace(b'\r\n', b'\n')
-        platform_variants = (contents, contents.replace(b'\n', b'\r\n'))
-        if not any(hashlib.sha256(variant).hexdigest() == digest for variant in platform_variants):
-            raise ValueError(f'The archived implementation differs from {name}.')
-    subprocess.run(
-        ['git', 'diff', '--quiet', manifest['model_commit'], '--', '02_code'],
-        cwd=SOURCE.parent, check=True,
-    )
+    verify_sources(manifest)
     profiles = [Waveform(**wave) for wave in manifest['profiles']]
     control = ('control', 0.0)
     conditions = [control, *((wave.family, wave.dose) for wave in profiles)]
@@ -67,8 +59,8 @@ def trace_job(job):
     import numpy as np
     from run_terrain_tz import late_score, standardized_ou
 
-    point, profiles, sigma, ou_seed, expected = job
-    setup = allocate(*point, SEED)
+    point, profiles, sigma, ou_seed, inertia_factor, expected = job
+    setup = allocate_with_inertia(*point, SEED, inertia_factor)
     prefix, checkpoint, control, control_score = make_control(setup, True)
     times = np.arange(FIRST_MS, LAST_MS + 1, SAMPLE_MS)
     indexes = times - 1
@@ -108,8 +100,9 @@ def trace_job(job):
 
 def export(study, output, workers):
     manifest, profiles, conditions, points, seeds, records = read_study(study)
+    inertia_factor = manifest.get('inertia_factor', 1)
     jobs = [
-        (point, profiles, manifest['sigma_ia_f'], manifest['ou_seed'], {
+        (point, profiles, manifest['sigma_ia_f'], manifest['ou_seed'], inertia_factor, {
             condition_key(*condition): records[point, condition, SEED] for condition in conditions
         })
         for point in points
@@ -140,9 +133,17 @@ def export(study, output, workers):
         'scoreMs': [manifest['score_start_ms'], manifest['end_ms']],
         'threshold': 0.70, 'traceSeed': SEED, 'nodes': nodes,
     }
+    variable = 'surfaceStudy'
+    if inertia_factor != 1:
+        variable = 'surfaceStudyHighInertia'
+        data.update(inertiaFactor=inertia_factor, inertia=manifest['inertia'],
+                    inertiaReference=manifest['inertia_reference'])
+    if output is None:
+        filename = 'data.js' if inertia_factor == 1 else f'data-inertia-{inertia_factor:g}.js'
+        output = SOURCE / 'explorer' / filename
     output.parent.mkdir(parents=True, exist_ok=True)
     content = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(',', ':'))
-    output.write_text(f'window.surfaceStudy = {content};\n', encoding='utf-8')
+    output.write_text(f'window.{variable} = {content};\n', encoding='utf-8')
     print(f'{len(points)} current pairs, {len(points) * len(conditions)} verified trajectories. {output}')
 
 
@@ -151,7 +152,7 @@ if __name__ == '__main__':
         os.environ[variable] = '1'
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('study', type=Path)
-    parser.add_argument('--output', type=Path, default=SOURCE / 'explorer' / 'data.js')
+    parser.add_argument('--output', type=Path)
     parser.add_argument('--workers', type=int, default=8)
     args = parser.parse_args()
     export(args.study, args.output, args.workers)

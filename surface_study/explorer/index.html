@@ -6,6 +6,7 @@
   <title>Сигнал поверхности и противофаза</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="data.js"></script>
+  <script defer src="data-inertia-10.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -17,6 +18,16 @@
     <noscript>Для сравнения режимов и воспроизведения траекторий включите JavaScript.</noscript>
     <p id="data-error" hidden>Данные эксперимента не загрузились. Откройте index.html рядом с data.js.</p>
     <div id="explorer" hidden>
+      <div class="inertia-row" id="inertia-row" hidden>
+        <fieldset>
+          <legend>Момент инерции конечности</legend>
+          <div class="segments" id="inertia-controls">
+            <button type="button" value="original" aria-pressed="false">Исходный</button>
+            <button type="button" value="higher" aria-pressed="true" id="higher-inertia">Увеличенный ×10</button>
+          </div>
+        </fieldset>
+        <p id="inertia-value" aria-live="polite"></p>
+      </div>
       <div class="controls">
         <fieldset>
           <legend>Сигнал поверхности</legend>
@@ -34,7 +45,7 @@
             <button type="button" value="1" aria-pressed="false">1 σ</button>
             <button type="button" value="2" aria-pressed="true">2 σ</button>
           </div>
-          <p class="hint">σ — разброс сигнала Ia сгибателя в контроле</p>
+          <p class="hint">σ — разброс сигнала Ia в контроле при исходной инерции</p>
         </fieldset>
         <div class="pair-control">
           <label for="pair">Токи сгибателя и разгибателя</label>
@@ -112,11 +123,11 @@
         </div>
         <div class="limbs">
           <figure class="limb">
-            <figcaption><h3>Контроль</h3><span id="control-class"></span></figcaption>
+            <figcaption><h3>Контроль</h3><span id="control-class"></span><p class="hint angular-path" id="control-path"></p></figcaption>
             <canvas id="control-limb" width="460" height="268" role="img" aria-label="Угол конечности в контроле"></canvas>
           </figure>
           <figure class="limb">
-            <figcaption><h3>С сигналом поверхности</h3><span id="loaded-class"></span></figcaption>
+            <figcaption><h3>С сигналом поверхности</h3><span id="loaded-class"></span><p class="hint angular-path" id="loaded-path"></p></figcaption>
             <canvas id="loaded-limb" width="460" height="268" role="img" aria-label="Угол конечности с сигналом поверхности"></canvas>
           </figure>
         </div>
@@ -140,7 +151,7 @@
         <canvas id="signal" width="900" height="125" role="img" aria-label="Добавочный сигнал в канале Ia сгибателя"></canvas>
         <p class="hint replay-note">Угол показан по модулю 360°. Модельное звено может совершать полные обороты. Класс прогона рассчитан по мышечным силам на интервале 7–12 с.</p>
       </section>
-      <footer><a href="media/sine.gif">GIF · синус при (36, 46)</a><a href="media/step.gif">GIF · ступенька при (36, 36)</a><a href="README.md">Воспроизводимость</a></footer>
+      <footer><a id="sine-gif" href="media/sine.gif">GIF · синус при (36, 46)</a><a id="step-gif" href="media/step.gif">GIF · ступенька при (36, 36)</a><a href="README.md">Воспроизводимость</a></footer>
     </div>
   </main>
 </body>

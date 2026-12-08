@@ -31,6 +31,8 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 button[aria-pressed="true"] { background: var(--ink); color: white; }
 .intro { display: grid; grid-template-columns: 1.4fr .8fr; align-items: end; gap: 30px; padding-bottom: 32px; }
 .intro p { max-width: 35ch; color: var(--muted); font-size: 1.03rem; }
+.inertia-row { display: flex; align-items: end; flex-wrap: wrap; gap: 4px 24px; padding: 14px 0 11px; border-top: 1px solid var(--rule); }
+.inertia-row p { margin-bottom: 12px; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
 .controls { display: grid; grid-template-columns: 1.02fr .9fr .87fr; gap: 26px; padding: 21px 0; border-block: 1px solid var(--rule); }
 fieldset { padding: 0; border: 0; min-width: 0; }
 legend, .pair-control label, .section-heading label { font-size: .79rem; font-weight: 650; color: var(--muted); padding: 0; }
@@ -87,6 +89,7 @@ canvas { display: block; width: 100%; height: auto; }
 .limb { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
 .limb figcaption { padding: 12px 15px 0; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
 .limb figcaption span { font-size: .74rem; color: var(--muted); }
+.angular-path { width: 100%; }
 .player { display: grid; grid-template-columns: auto minmax(20px, 1fr) auto auto; align-items: center; gap: 12px; margin: 14px 0; }
 #play { padding: 8px 13px; background: var(--ink); color: white; border: 1px solid var(--ink); border-radius: 5px; }
 #time { width: 100%; accent-color: var(--accent); }
@@ -118,4 +121,5 @@ footer { border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap:
   .limb figcaption { padding: 9px 8px 0; }
   .limb h3 { font-size: .79rem; }
   .force-charts { grid-template-columns: 1fr; }
+  .inertia-row p { margin-bottom: 4px; }
 }
